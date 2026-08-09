@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.solr98.create_re_packager_fix.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "create_re_packager_fix.refmap.json",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "PackageRepackageHelperMixin"
+  ]
+}

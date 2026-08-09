@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.solr98.create_re_packager_fix.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PackageRepackageHelperMixin"
+  ],
+  "client": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
