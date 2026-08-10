@@ -23,11 +23,11 @@ import net.minecraftforge.items.ItemStackHandler;
  * 修复 Create 6.0.8 重打包机刷包裹漏洞：<br>
  * 官方发布的 6.0.8 jar 中 {@link PackageRepackageHelper#repackBasedOnRecipes} 不校验库存是否
  * 拥有配方所需原料，直接按订单数量生成包裹（库存不足也会凭空产出），导致物品复制。
- * 本 Mixin 复刻开发版源码中已修复的逻辑：
+ * 本 Mixin 复刻 AI 修复版逻辑（两阶段）：
  * <ol>
- *   <li>每次尝试前校验库存（{@code summary.getCountOf <= 0} 则中止本次配方）；</li>
- *   <li>按次扣减库存（{@code summary.add(stack, -1)}）；</li>
- *   <li>仅统计实际有库存支撑的尝试次数。</li>
+ *   <li>阶段一：先检查全部配方材料是否充足（{@code getCountOf <= 0} 则整轮中断，不消耗任何材料）；</li>
+ *   <li>阶段二：全部充足后统一扣减库存（{@code summary.add(stack, -1)}），避免部分消耗吞掉玩家材料；</li>
+ *   <li>仅统计实际有库存支撑的尝试次数，{@code packagesToCreate == 0} 时不生成包裹（堵住 count=0 白嫖）。</li>
  * </ol>
  */
 @Mixin(PackageRepackageHelper.class)
@@ -47,11 +47,22 @@ public abstract class PackageRepackageHelperMixin {
 
             Crafts:
             for (int i = 0; i < entry.count(); i++) {
+                // 阶段一：先检查所有配方材料是否充足（NBT 完全匹配），任一不足则整轮中断且不消耗任何材料
+                boolean canCreate = true;
                 for (BigItemStack required : entry.pattern().stacks()) {
                     if (required.stack.isEmpty())
                         continue;
-                    if (summary.getCountOf(required.stack) <= 0)
-                        break Crafts;
+                    if (summary.getCountOf(required.stack) <= 0) {
+                        canCreate = false;
+                        break;
+                    }
+                }
+                if (!canCreate)
+                    break Crafts;
+                // 阶段二：全部充足后统一扣减库存，避免部分消耗
+                for (BigItemStack required : entry.pattern().stacks()) {
+                    if (required.stack.isEmpty())
+                        continue;
                     summary.add(required.stack, -1);
                 }
                 packagesToCreate++;
