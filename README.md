@@ -41,9 +41,15 @@ Jars are named per platform: `create_re_packager_fix-1.20.1-forge-1.1.0.jar`, `c
 
 1. Download the jar matching your platform (see above).
 2. Drop it into the server's `mods` folder.
-3. Restart the server. No configuration required.
+3. Restart the server.
 
 Clients do **not** need to install the mod (`IGNORE_SERVER_VERSION`).
+
+## Configuration
+
+`config/create_re_packager_fix-common.toml`:
+
+- `packageSlots` (default `9`, range `1–256`) — number of item slots a recipe package may hold. Keep it at `9` unless another mod enlarges Create package capacity, in which case set it to that mod's capacity. Every produced package is read back and verified before any ingredients are consumed; if the contents do not round-trip, the craft is skipped instead of voiding items. On 1.20.1 `PackageItem.getContents` restores the handler size from NBT, so a larger value works out of the box; on 1.21.1 `getContents` is hardcoded to 9, so a companion mod overriding it is required.
 
 ## Verification
 
@@ -57,6 +63,7 @@ All test packages (Forge NBT + NeoForge/Fabric Data Components formats, includin
 ## Compatibility
 
 - Works alongside other fix mods (e.g. Create Security Patch).
+- Compatible with **Create: Extra Gauges** — factory-gauge recipes wider than 3×3 are packed correctly. Recipes whose pattern (after merging identical ingredients, as Extra Gauges does) still needs more than the 9 package slots are skipped instead of emitting a corrupted package or voiding the surplus ingredients; those materials are returned through the normal repack path.
 - Do **not** combine with a pre-patched Create jar (e.g. a manually rebuilt "fix" build) — the patch is idempotent, but running both is unnecessary.
 - If a future Create version changes `repackBasedOnRecipes`, the mixin will fail loudly at startup (`defaultRequire = 1`) — update the mod accordingly.
 

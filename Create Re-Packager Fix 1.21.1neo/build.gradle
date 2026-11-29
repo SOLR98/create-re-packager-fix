@@ -20,6 +20,14 @@ repositories {
         name = "SpongePowered"
         url = "https://repo.spongepowered.org/repository/maven-public/"
     }
+
+    maven {
+        name = "CurseMaven"
+        url = "https://www.cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
 }
 
 base {
@@ -101,8 +109,10 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 
 dependencies {
-    // Create 6.0.10（本地导入，离线可用）
-    implementation "blank:create-1.21.1:6.0.10"
+    // Create（CurseForge Maven）
+    implementation "curse.maven:create-328085:7963363"
+    // Create: Extra Gauges（兼容性测试用）
+    implementation "curse.maven:create-extra-gauges-1263228:9859888"
 
     // Mixin 注解（编译期）+ AP 处理器
     compileOnly "org.spongepowered:mixin:0.8.7"

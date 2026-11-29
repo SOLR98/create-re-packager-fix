@@ -110,6 +110,67 @@
 
 ---
 
+## 三、宽配方 / Create: Extra Gauges 兼容用例
+
+> 对应反馈：Extra Gauges 让工厂仪表产出 >3×3 的配方（条目 >9、含空占位、材料重复）。旧版重打包机重写逻辑会截断/错位，导致错误包裹与原料消失。以下用例验证「过滤空占位 + 合并重复材料 + 容量回读/跳过」。
+
+### 1.20.1 Forge
+
+#### 变体 8：宽配方 4 种材料各重复 3 次（12 槽，合并后 4 槽）
+
+```
+/give @p create:cardboard_package_12x12{Items:{Size:9,Items:[{Slot:0,id:"minecraft:iron_ingot",Count:3},{Slot:1,id:"minecraft:gold_ingot",Count:3},{Slot:2,id:"minecraft:copper_ingot",Count:3},{Slot:3,id:"minecraft:quartz",Count:3}]},Fragment:{OrderId:910001,LinkIndex:0,IsFinalLink:1b,Index:0,IsFinal:1b,OrderContext:{OrderedStacks:{Entries:[{Item:{id:"minecraft:diamond_pickaxe",Count:1},Amount:1}]},OrderedCrafts:[{Pattern:{Entries:[{Item:{id:"minecraft:iron_ingot",Count:1},Amount:1},{Item:{id:"minecraft:gold_ingot",Count:1},Amount:1},{Item:{id:"minecraft:copper_ingot",Count:1},Amount:1},{Item:{id:"minecraft:quartz",Count:1},Amount:1},{Item:{id:"minecraft:iron_ingot",Count:1},Amount:1},{Item:{id:"minecraft:gold_ingot",Count:1},Amount:1},{Item:{id:"minecraft:copper_ingot",Count:1},Amount:1},{Item:{id:"minecraft:quartz",Count:1},Amount:1},{Item:{id:"minecraft:iron_ingot",Count:1},Amount:1},{Item:{id:"minecraft:gold_ingot",Count:1},Amount:1},{Item:{id:"minecraft:copper_ingot",Count:1},Amount:1},{Item:{id:"minecraft:quartz",Count:1},Amount:1}]},Count:1}]}}}
+```
+
+- 期望：输出 1 个配方包裹，内容为 铁锭/金锭/铜锭/石英 各 3；材料守恒、可正常拆包。
+
+#### 变体 9：去重后 >9 种材料（应跳过并退回）
+
+```
+/give @p create:cardboard_package_12x12{Items:{Size:9,Items:[{Slot:0,id:"minecraft:iron_ingot",Count:1},{Slot:1,id:"minecraft:gold_ingot",Count:1},{Slot:2,id:"minecraft:copper_ingot",Count:1},{Slot:3,id:"minecraft:quartz",Count:1},{Slot:4,id:"minecraft:oak_planks",Count:1},{Slot:5,id:"minecraft:stone",Count:1},{Slot:6,id:"minecraft:glass",Count:1},{Slot:7,id:"minecraft:brick",Count:1},{Slot:8,id:"minecraft:coal",Count:1}]},Fragment:{OrderId:910002,LinkIndex:0,IsFinalLink:1b,Index:0,IsFinal:1b,OrderContext:{OrderedStacks:{Entries:[{Item:{id:"minecraft:diamond_pickaxe",Count:1},Amount:1}]},OrderedCrafts:[{Pattern:{Entries:[{Item:{id:"minecraft:iron_ingot",Count:1},Amount:1},{Item:{id:"minecraft:gold_ingot",Count:1},Amount:1},{Item:{id:"minecraft:copper_ingot",Count:1},Amount:1},{Item:{id:"minecraft:quartz",Count:1},Amount:1},{Item:{id:"minecraft:oak_planks",Count:1},Amount:1},{Item:{id:"minecraft:stone",Count:1},Amount:1},{Item:{id:"minecraft:glass",Count:1},Amount:1},{Item:{id:"minecraft:brick",Count:1},Amount:1},{Item:{id:"minecraft:coal",Count:1},Amount:1},{Item:{id:"minecraft:redstone",Count:1},Amount:1}]},Count:64}]}}}
+```
+
+- 期望：不产出配方包裹（10 种 > 9 格），9 种材料以普通包裹退回，不复制、不丢料。
+- 若把配置 `packageSlots` 调到 10（且拆包端支持更大包裹），则会改为正常产出配方包裹。
+
+#### 变体 10：含空占位（Extra Gauges 宽配方对齐）
+
+```
+/give @p create:cardboard_package_12x12{Items:{Size:9,Items:[{Slot:0,id:"minecraft:iron_ingot",Count:2},{Slot:1,id:"minecraft:gold_ingot",Count:2},{Slot:2,id:"minecraft:copper_ingot",Count:1},{Slot:3,id:"minecraft:quartz",Count:1}]},Fragment:{OrderId:910003,LinkIndex:0,IsFinalLink:1b,Index:0,IsFinal:1b,OrderContext:{OrderedStacks:{Entries:[{Item:{id:"minecraft:diamond_pickaxe",Count:1},Amount:1}]},OrderedCrafts:[{Pattern:{Entries:[{Item:{id:"minecraft:air",Count:1},Amount:1},{Item:{id:"minecraft:iron_ingot",Count:1},Amount:1},{Item:{id:"minecraft:air",Count:1},Amount:1},{Item:{id:"minecraft:gold_ingot",Count:1},Amount:1},{Item:{id:"minecraft:air",Count:1},Amount:1},{Item:{id:"minecraft:copper_ingot",Count:1},Amount:1},{Item:{id:"minecraft:air",Count:1},Amount:1},{Item:{id:"minecraft:quartz",Count:1},Amount:1},{Item:{id:"minecraft:air",Count:1},Amount:1},{Item:{id:"minecraft:iron_ingot",Count:1},Amount:1},{Item:{id:"minecraft:air",Count:1},Amount:1},{Item:{id:"minecraft:gold_ingot",Count:1},Amount:1}]},Count:1}]}}}
+```
+
+- 期望：6 个 `minecraft:air` 占位被过滤，输出 1 个配方包裹，内容 铁锭 2 / 金锭 2 / 铜锭 1 / 石英 1。
+
+### 1.21.1 NeoForge
+
+> `ordered_stacks` 必须非空；`item_stack:{id:"minecraft:air",count:1}` 表示空占位。
+
+#### 变体 8：宽配方 4 种材料各重复 3 次（12 槽，合并后 4 槽）
+
+```
+/give @p create:cardboard_package_12x12[create:package_contents=[{item:{id:"minecraft:iron_ingot",count:3},slot:0},{item:{id:"minecraft:gold_ingot",count:3},slot:1},{item:{id:"minecraft:copper_ingot",count:3},slot:2},{item:{id:"minecraft:quartz",count:3},slot:3}],create:package_order_data={order_id:920001,link_index:0,is_final_link:1b,fragment_index:0,is_final:1b,order_context:{ordered_stacks:{entries:[{item_stack:{id:"minecraft:diamond_pickaxe",count:1},count:1}]},ordered_crafts:[{pattern:{entries:[{item_stack:{id:"minecraft:iron_ingot",count:1},count:1},{item_stack:{id:"minecraft:gold_ingot",count:1},count:1},{item_stack:{id:"minecraft:copper_ingot",count:1},count:1},{item_stack:{id:"minecraft:quartz",count:1},count:1},{item_stack:{id:"minecraft:iron_ingot",count:1},count:1},{item_stack:{id:"minecraft:gold_ingot",count:1},count:1},{item_stack:{id:"minecraft:copper_ingot",count:1},count:1},{item_stack:{id:"minecraft:quartz",count:1},count:1},{item_stack:{id:"minecraft:iron_ingot",count:1},count:1},{item_stack:{id:"minecraft:gold_ingot",count:1},count:1},{item_stack:{id:"minecraft:copper_ingot",count:1},count:1},{item_stack:{id:"minecraft:quartz",count:1},count:1}]},count:1}]}}]
+```
+
+- 期望：输出 1 个配方包裹，内容为 铁锭/金锭/铜锭/石英 各 3；材料守恒、可正常拆包。
+
+#### 变体 9：去重后 >9 种材料（应跳过并退回）
+
+```
+/give @p create:cardboard_package_12x12[create:package_contents=[{item:{id:"minecraft:iron_ingot",count:1},slot:0},{item:{id:"minecraft:gold_ingot",count:1},slot:1},{item:{id:"minecraft:copper_ingot",count:1},slot:2},{item:{id:"minecraft:quartz",count:1},slot:3},{item:{id:"minecraft:oak_planks",count:1},slot:4},{item:{id:"minecraft:stone",count:1},slot:5},{item:{id:"minecraft:glass",count:1},slot:6},{item:{id:"minecraft:brick",count:1},slot:7},{item:{id:"minecraft:coal",count:1},slot:8}],create:package_order_data={order_id:920002,link_index:0,is_final_link:1b,fragment_index:0,is_final:1b,order_context:{ordered_stacks:{entries:[{item_stack:{id:"minecraft:diamond_pickaxe",count:1},count:1}]},ordered_crafts:[{pattern:{entries:[{item_stack:{id:"minecraft:iron_ingot",count:1},count:1},{item_stack:{id:"minecraft:gold_ingot",count:1},count:1},{item_stack:{id:"minecraft:copper_ingot",count:1},count:1},{item_stack:{id:"minecraft:quartz",count:1},count:1},{item_stack:{id:"minecraft:oak_planks",count:1},count:1},{item_stack:{id:"minecraft:stone",count:1},count:1},{item_stack:{id:"minecraft:glass",count:1},count:1},{item_stack:{id:"minecraft:brick",count:1},count:1},{item_stack:{id:"minecraft:coal",count:1},count:1},{item_stack:{id:"minecraft:redstone",count:1},count:1}]},count:64}]}}]
+```
+
+- 期望：不产出配方包裹（10 种 > 9 格），9 种材料以普通包裹退回，不复制、不丢料。
+
+#### 变体 10：含空占位（Extra Gauges 宽配方对齐）
+
+```
+/give @p create:cardboard_package_12x12[create:package_contents=[{item:{id:"minecraft:iron_ingot",count:2},slot:0},{item:{id:"minecraft:gold_ingot",count:2},slot:1},{item:{id:"minecraft:copper_ingot",count:1},slot:2},{item:{id:"minecraft:quartz",count:1},slot:3}],create:package_order_data={order_id:920003,link_index:0,is_final_link:1b,fragment_index:0,is_final:1b,order_context:{ordered_stacks:{entries:[{item_stack:{id:"minecraft:diamond_pickaxe",count:1},count:1}]},ordered_crafts:[{pattern:{entries:[{item_stack:{id:"minecraft:air",count:1},count:1},{item_stack:{id:"minecraft:iron_ingot",count:1},count:1},{item_stack:{id:"minecraft:air",count:1},count:1},{item_stack:{id:"minecraft:gold_ingot",count:1},count:1},{item_stack:{id:"minecraft:air",count:1},count:1},{item_stack:{id:"minecraft:copper_ingot",count:1},count:1},{item_stack:{id:"minecraft:air",count:1},count:1},{item_stack:{id:"minecraft:quartz",count:1},count:1},{item_stack:{id:"minecraft:air",count:1},count:1},{item_stack:{id:"minecraft:iron_ingot",count:1},count:1},{item_stack:{id:"minecraft:air",count:1},count:1},{item_stack:{id:"minecraft:gold_ingot",count:1},count:1}]},count:1}]}}]
+```
+
+- 期望：6 个 `minecraft:air` 占位被过滤，输出 1 个配方包裹，内容 铁锭 2 / 金锭 2 / 铜锭 1 / 石英 1。
+
+---
+
 ## 测试步骤
 
 1. 放置：容器（存包裹）→ stock_link → 打包机 → 重打包机（与工厂仪表联动的标准物流布局）

@@ -96,8 +96,10 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // Create 6.0.8（本地导入；fg.deobf 生成开发映射版本，可在 dev 运行环境中调试）
-    implementation fg.deobf("blank:create-1.20.1:6.0.8")
+    // Create 6.0.8（CurseForge Maven）
+    implementation fg.deobf("curse.maven:create-328085:7178761")
+    // Create: Extra Gauges（兼容性测试用）
+    implementation fg.deobf("curse.maven:create-extra-gauges-1263228:7058464")
 
     // Mixin 注解（编译期）
     compileOnly 'org.spongepowered:mixin:0.8.5'
